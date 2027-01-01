@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>2027 Calendar — Jesse.Ventures</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Mochiy+Pop+One&family=Zen+Maru+Gothic:wght@500;700;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/global.css">
+  <link rel="stylesheet" href="/calendar/calendar.css">
+</head>
+<body>
+
+  <nav class="site-nav">
+    <div class="container">
+      <a href="/" class="site-nav__logo">Jesse.Ventures</a>
+      <ul class="site-nav__links">
+        <li><a href="/">Home</a></li>
+        <li><a href="/thebeast/">The Beast</a></li>
+        <li><a href="/antarctica/">Antarctica</a></li>
+        <li><a href="/photos/">Photos</a></li>
+        <li><a href="/calendar/">Calendar</a></li>
+        <li><a href="/contact/">Contact</a></li>
+      </ul>
+    </div>
+  </nav>
+
+  <main class="cal" id="cal">
+    <div class="cal-inner">
+
+      <header class="cal-head">
+        <div class="cal-mascot" id="mascot" aria-hidden="true"></div>
+        <div class="cal-title">
+          <h1 id="heading" tabindex="-1">2027</h1>
+          <p id="subheading"></p>
+        </div>
+        <button class="pill pill--main" id="add" type="button">+ Add fun</button>
+      </header>
+
+      <div class="cal-months" id="months" role="group" aria-label="Jump to a month"></div>
+
+      <div class="cal-bar">
+        <div class="cal-step">
+          <button class="pill" id="prev" type="button" aria-label="Previous">◀</button>
+          <button class="pill" id="today" type="button">Today</button>
+          <button class="pill" id="next" type="button" aria-label="Next">▶</button>
+        </div>
+        <div class="cal-views" id="views" role="group" aria-label="Choose a view">
+          <button class="pill" type="button" data-view="month">Month</button>
+          <button class="pill" type="button" data-view="week">Week</button>
+          <button class="pill" type="button" data-view="day">Day</button>
+        </div>
+      </div>
+
+      <p class="cal-status" id="status" role="status"></p>
+      <section id="stage"></section>
+
+      <footer class="cal-foot">
+        <button class="linkish" id="lock" type="button">Unlock</button>
+      </footer>
+    </div>
+  </main>
+
+  <dialog class="sheet" id="passcode-sheet" aria-labelledby="passcode-title">
+    <form id="passcode-form">
+      <h2 id="passcode-title">Jesse only!</h2>
+      <p>Type the passcode to add things and see private ones. This device will remember it.</p>
+      <label>Passcode
+        <input type="password" name="passcode" autocomplete="current-password" required>
+      </label>
+      <p class="sheet-error" role="alert"></p>
+      <div class="sheet-actions">
+        <button class="pill" type="button" data-close>Never mind</button>
+        <button class="pill pill--main" type="submit">Unlock</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog class="sheet" id="event-sheet" aria-labelledby="event-title">
+    <form id="event-form">
+      <h2 id="event-title">Add fun</h2>
+      <label>What is it?
+        <input type="text" name="title" maxlength="80" required autocomplete="off" placeholder="Trip to Japan">
+      </label>
+      <fieldset>
+        <legend>Pick a sticker</legend>
+        <div class="sticker-picker" id="sticker-picker"></div>
+      </fieldset>
+      <div class="sheet-row">
+        <label>First day
+          <input type="date" name="start" min="2027-01-01" max="2027-12-31" required>
+        </label>
+        <label>Last day
+          <input type="date" name="end" min="2027-01-01" max="2027-12-31">
+        </label>
+        <label>Time (optional)
+          <input type="time" name="time">
+        </label>
+      </div>
+      <label>Notes (optional)
+        <textarea name="note" rows="3" maxlength="1000"></textarea>
+      </label>
+      <label class="check">
+        <input type="checkbox" name="public">
+        <span>Show this to everyone who visits the site</span>
+      </label>
+      <p class="sheet-error" role="alert"></p>
+      <div class="sheet-actions">
+        <button class="pill" type="button" data-close>Cancel</button>
+        <button class="pill pill--main" type="submit">Save</button>
+      </div>
+    </form>
+  </dialog>
+
+  <noscript>This calendar needs JavaScript turned on.</noscript>
+  <script src="/js/nav.js"></script>
+  <script src="/calendar/calendar.js"></script>
+</body>
+</html>
