@@ -1,12 +1,10 @@
 // ============================================================
 // jesse.ventures — 2027 Calendar
-// Stores events in Netlify Blobs. Anyone can read the public
-// ones; seeing private ones, adding, editing and deleting need
-// the passcode in the CALENDAR_PASSCODE environment variable
-// (set in Netlify, never in this repo).
+// Stores events in Netlify Blobs. There is no login: anyone
+// who can open the page can see, add, edit and delete events.
 // ============================================================
 
-import { createHash, randomUUID, timingSafeEqual } from 'node:crypto';
+import { randomUUID } from 'node:crypto';
 import { getStore } from '@netlify/blobs';
 
 const KEY = 'events-2027';
@@ -15,16 +13,6 @@ const MAX_EVENTS = 1000;
 
 const reply = (status, body) =>
   Response.json(body, { status, headers: { 'Cache-Control': 'no-store' } });
-
-const digest = (text) => createHash('sha256').update(text).digest();
-
-function readPasscode(req) {
-  try {
-    return decodeURIComponent(req.headers.get('x-calendar-passcode') || '');
-  } catch {
-    return '';
-  }
-}
 
 function isDate2027(value) {
   if (typeof value !== 'string' || !/^2027-\d\d-\d\d$/.test(value)) return false;
@@ -50,7 +38,7 @@ function clean(input) {
     return { error: 'That time does not look right.' };
   }
   const type = TYPES.includes(input.type) ? input.type : 'other';
-  return { event: { title, note, time, start, end, type, public: input.public === true } };
+  return { event: { title, note, time, start, end, type } };
 }
 
 // Re-reads and retries if another device saved at the same moment.
@@ -67,28 +55,11 @@ async function change(store, edit) {
 }
 
 export default async (req) => {
-  const secret = process.env.CALENDAR_PASSCODE || '';
-  const given = readPasscode(req);
-  const owner = Boolean(secret) && timingSafeEqual(digest(given), digest(secret));
-
-  if (given && !owner) {
-    if (!secret) return reply(503, { error: 'No passcode has been set up in Netlify yet.' });
-    await new Promise((resolve) => setTimeout(resolve, 1000)); // slows down guessing
-    return reply(401, { error: 'That passcode is not right.' });
-  }
-
   const store = getStore({ name: 'calendar', consistency: 'strong' });
 
   if (req.method === 'GET') {
-    const events = (await store.get(KEY, { type: 'json' })) || [];
-    return reply(200, {
-      ready: Boolean(secret),
-      owner,
-      events: owner ? events : events.filter((event) => event.public),
-    });
+    return reply(200, { events: (await store.get(KEY, { type: 'json' })) || [] });
   }
-
-  if (!owner) return reply(401, { error: 'Passcode needed.' });
 
   if (req.method === 'POST') {
     const input = await req.json().catch(() => null);

@@ -105,9 +105,7 @@
   // ── State ─────────────────────────────────────────────────
 
   const $ = (id) => document.getElementById(id);
-  const state = { events: [], owner: false, ready: true, loaded: false, view: 'month', day: clamp(realToday()), id: null };
-  let passcode = localStorage.getItem('calendar-passcode') || '';
-  let afterUnlock = null;
+  const state = { events: [], loaded: false, view: 'month', day: clamp(realToday()), id: null };
   let editing = null;
 
   function el(tag, props, ...children) {
@@ -130,10 +128,7 @@
   // ── Talking to the server ─────────────────────────────────
 
   async function call(method, options = {}) {
-    const headers = {};
-    const code = options.passcode === undefined ? passcode : options.passcode;
-    if (code) headers['x-calendar-passcode'] = encodeURIComponent(code);
-    if (options.body) headers['content-type'] = 'application/json';
+    const headers = options.body ? { 'content-type': 'application/json' } : {};
     const response = await fetch(API + (options.query || ''), {
       method, headers, body: options.body ? JSON.stringify(options.body) : undefined,
     });
@@ -146,31 +141,14 @@
     return data;
   }
 
-  function accept(data) {
-    state.events = data.events.sort(byStart);
-    state.owner = data.owner;
-    state.ready = data.ready;
-    state.loaded = true;
-    $('status').textContent = '';
-  }
-
   async function load() {
     try {
-      accept(await call('GET'));
+      state.events = (await call('GET')).events.sort(byStart);
+      state.loaded = true;
     } catch (error) {
-      if (passcode && error.status === 401) {
-        forget();
-        return load();
-      }
-      $('status').textContent = error instanceof TypeError || !error.status
-        ? 'Could not load the events. Check your connection and refresh.' : error.message;
+      $('status').textContent = 'Could not load the events. Check your connection and refresh.';
     }
     render();
-  }
-
-  function forget() {
-    passcode = '';
-    localStorage.removeItem('calendar-passcode');
   }
 
   // ── Getting around ────────────────────────────────────────
@@ -272,7 +250,7 @@
         num.setAttribute('aria-label', longDay(day));
         const cell = el('div', {
           className: 'cell' + (i === 0 ? ' sun' : i === 6 ? ' sat' : '') + (day === realToday() ? ' is-today' : ''),
-          onclick: () => (state.owner ? openEditor(null, day) : go('day', day)),
+          onclick: () => openEditor(null, day),
         }, num);
         if (hidden[day]) {
           const more = el('button', { className: 'more', textContent: `+${hidden[day]}`, onclick: (e) => { e.stopPropagation(); go('day', day); } });
@@ -327,7 +305,7 @@
     const events = eventsOn(state.day);
     if (events.length) return el('div', { className: 'panel' }, ...events.map((e) => card(e, state.day)));
     return el('div', { className: 'panel' }, emptyNote('Nothing here yet. A perfect day for a nap!',
-      el('button', { className: 'pill', textContent: '+ Add something', onclick: () => addFun(state.day) })));
+      el('button', { className: 'pill', textContent: '+ Add something', onclick: () => openEditor(null, state.day) })));
   }
 
   function whenText(event) {
@@ -338,38 +316,35 @@
 
   function eventView(event) {
     if (!event) {
-      return el('div', { className: 'panel' }, emptyNote('That event is private, or it was deleted.',
+      return el('div', { className: 'panel' }, emptyNote('That event isn’t here any more.',
         el('button', { className: 'pill', textContent: 'Back to the month', onclick: () => go('month', monthFirst(monthOf(state.day))) })));
     }
     const s = sticker(event);
     const actions = el('div', { className: 'solo-actions' },
       el('button', { className: 'pill', textContent: `See ${MONTHS[monthOf(event.start)].en}`, onclick: () => go('month', monthFirst(monthOf(event.start))) }));
-    if (state.owner) {
-      const remove = el('button', { className: 'pill', textContent: 'Delete' });
-      remove.onclick = async () => {
-        if (!remove.dataset.sure) {
-          remove.dataset.sure = 'yes';
-          remove.textContent = 'Really delete?';
-          return;
-        }
-        remove.disabled = true;
-        try {
-          await call('DELETE', { query: '?id=' + encodeURIComponent(event.id) });
-          state.events = state.events.filter((e) => e.id !== event.id);
-          go('month', monthFirst(monthOf(event.start)));
-        } catch (error) {
-          $('status').textContent = error.message;
-          remove.disabled = false;
-        }
-      };
-      actions.append(el('button', { className: 'pill', textContent: 'Edit', onclick: () => openEditor(event) }), remove);
-    }
+    const remove = el('button', { className: 'pill', textContent: 'Delete' });
+    remove.onclick = async () => {
+      if (!remove.dataset.sure) {
+        remove.dataset.sure = 'yes';
+        remove.textContent = 'Really delete?';
+        return;
+      }
+      remove.disabled = true;
+      try {
+        await call('DELETE', { query: '?id=' + encodeURIComponent(event.id) });
+        state.events = state.events.filter((e) => e.id !== event.id);
+        go('month', monthFirst(monthOf(event.start)));
+      } catch (error) {
+        $('status').textContent = error.message;
+        remove.disabled = false;
+      }
+    };
+    actions.append(el('button', { className: 'pill', textContent: 'Edit', onclick: () => openEditor(event) }), remove);
     const box = el('div', { className: 'panel solo' },
       el('div', { className: 'emoji', textContent: s.emoji }),
       el('h2', { textContent: event.title }),
       el('p', { className: 'when', textContent: whenText(event) }),
       event.note ? el('p', { className: 'note', textContent: event.note }) : null,
-      state.owner ? el('p', { className: 'who', textContent: event.public ? '👀 Everyone can see this' : '🔒 Only you can see this' }) : null,
       actions);
     box.style.setProperty('--sticker', s.color);
     return box;
@@ -404,7 +379,6 @@
     $('prev').disabled = !stepTarget(-1);
     $('next').disabled = !stepTarget(1);
     $('today').hidden = !inYear(realToday());
-    $('lock').textContent = state.owner ? 'Lock this device' : 'Unlock';
 
     const view = { month: monthView, week: weekView, day: dayView, event: () => eventView(event) }[state.view];
     if (!state.loaded && (state.view === 'event' || state.view === 'day')) $('stage').replaceChildren();
@@ -417,27 +391,14 @@
     form.querySelector('.sheet-error').textContent = text;
   }
 
-  function askPasscode(next) {
-    afterUnlock = next || null;
-    $('passcode-form').reset();
-    showError($('passcode-form'), state.ready ? '' : 'No passcode has been set up in Netlify yet, so nothing can be added.');
-    $('passcode-sheet').showModal();
-  }
-
-  function addFun(day) {
-    if (state.owner) openEditor(null, day);
-    else askPasscode(() => openEditor(null, day));
-  }
-
   function openEditor(event, day) {
     const form = $('event-form');
     editing = event;
     form.reset();
     showError(form, '');
     $('event-title').textContent = event ? 'Change it' : 'Add fun';
-    const values = event || { title: '', type: 'trip', start: day, end: day, time: '', note: '', public: false };
+    const values = event || { title: '', type: 'trip', start: day, end: day, time: '', note: '' };
     ['title', 'type', 'start', 'end', 'time', 'note'].forEach((name) => { form.elements[name].value = values[name]; });
-    form.elements.public.checked = values.public;
     form.elements.end.min = values.start;
     $('event-sheet').showModal();
     form.elements.title.focus();
@@ -456,20 +417,6 @@
     }
   }
 
-  $('passcode-form').addEventListener('submit', (e) => {
-    e.preventDefault();
-    const form = e.currentTarget;
-    submitting(form, async () => {
-      const code = form.elements.passcode.value;
-      accept(await call('GET', { passcode: code }));
-      passcode = code;
-      localStorage.setItem('calendar-passcode', code);
-      $('passcode-sheet').close();
-      render();
-      if (afterUnlock) afterUnlock();
-    });
-  });
-
   $('event-form').addEventListener('submit', (e) => {
     e.preventDefault();
     const form = e.currentTarget;
@@ -478,7 +425,7 @@
       const body = {
         id: editing ? editing.id : undefined,
         title: f.title.value, type: f.type.value, start: f.start.value, end: f.end.value || f.start.value,
-        time: f.time.value, note: f.note.value, public: f.public.checked,
+        time: f.time.value, note: f.note.value,
       };
       const { event } = await call('POST', { body });
       state.events = state.events.filter((item) => item.id !== event.id).concat(event).sort(byStart);
@@ -528,16 +475,8 @@
   $('add').addEventListener('click', () => {
     const today = realToday();
     const sameMonth = inYear(today) && monthOf(today) === monthOf(state.day);
-    addFun(state.view === 'month' && sameMonth ? today : state.day);
+    openEditor(null, state.view === 'month' && sameMonth ? today : state.day);
   });
-  $('lock').addEventListener('click', () => {
-    if (!state.owner) return askPasscode();
-    forget();
-    state.owner = false;
-    state.events = state.events.filter((e) => e.public);
-    render();
-  });
-
   window.addEventListener('hashchange', () => {
     readHash();
     render();
