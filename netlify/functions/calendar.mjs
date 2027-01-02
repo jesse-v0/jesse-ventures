@@ -8,7 +8,7 @@ import { randomUUID } from 'node:crypto';
 import { getStore } from '@netlify/blobs';
 
 const KEY = 'events-2027';
-const TYPES = ['trip', 'food', 'music', 'party', 'friends', 'outdoors', 'home', 'other'];
+const TYPES = ['trip', 'food', 'music', 'party', 'friends', 'outdoors', 'home', 'flight', 'family', 'dayoff', 'plan', 'other'];
 const MAX_EVENTS = 1000;
 
 const reply = (status, body) =>

@@ -24,10 +24,14 @@
     friends:  { emoji: '🧸', name: 'People',   color: '#ffe58a' },
     outdoors: { emoji: '🏕️', name: 'Outside',  color: '#b5ebb4' },
     home:     { emoji: '🏠', name: 'Home',     color: '#a8ebe0' },
+    flight:   { emoji: '🛫', name: 'Flight',   color: '#bcc8ff' },
+    family:   { emoji: '💗', name: 'Family',   color: '#ffb3ad' },
+    dayoff:   { emoji: '🌴', name: 'Day off',  color: '#d9ee8f' },
+    plan:     { emoji: '📝', name: 'To plan',  color: '#f2b8f0' },
     other:    { emoji: '⭐', name: 'Other',    color: '#e6dfd2' },
   };
 
-  const DOW = [['日', 'Sun'], ['月', 'Mon'], ['火', 'Tue'], ['水', 'Wed'], ['木', 'Thu'], ['金', 'Fri'], ['土', 'Sat']];
+  const DOW = [['月', 'Mon'], ['火', 'Tue'], ['水', 'Wed'], ['木', 'Thu'], ['金', 'Fri'], ['土', 'Sat'], ['日', 'Sun']];
 
   // ── Characters ────────────────────────────────────────────
   // One little friend per month. All share the same face.
@@ -87,7 +91,7 @@
   const isRealDay = (day) => !Number.isNaN(utc(day).getTime()) && iso(utc(day)) === day;
   const plus = (day, n) => iso(new Date(utc(day).getTime() + n * DAY_MS));
   const daysApart = (a, b) => Math.round((utc(b) - utc(a)) / DAY_MS);
-  const weekday = (day) => utc(day).getUTCDay();
+  const weekday = (day) => (utc(day).getUTCDay() + 6) % 7; // Monday is 0
   const weekStart = (day) => plus(day, -weekday(day));
   const monthOf = (day) => Number(day.slice(5, 7)) - 1;
   const inYear = (day) => day >= FIRST && day <= LAST;
@@ -249,7 +253,7 @@
         const num = el('button', { className: 'num', textContent: Number(day.slice(8)), onclick: (e) => { e.stopPropagation(); go('day', day); } });
         num.setAttribute('aria-label', longDay(day));
         const cell = el('div', {
-          className: 'cell' + (i === 0 ? ' sun' : i === 6 ? ' sat' : '') + (day === realToday() ? ' is-today' : ''),
+          className: 'cell' + (i === 5 ? ' sat' : i === 6 ? ' sun' : '') + (day === realToday() ? ' is-today' : ''),
           onclick: () => openEditor(null, day),
         }, num);
         if (hidden[day]) {

@@ -78,7 +78,7 @@
 .month { background: var(--paper); border: 3px solid var(--ink); border-radius: 28px; overflow: hidden; }
 .dow { display: grid; grid-template-columns: repeat(7, 1fr); background: var(--deep); color: #fff; text-align: center; }
 .dow span { padding: 8px 0; }
-.week { position: relative; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); min-height: 122px; }
+.week { position: relative; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); min-height: 134px; }
 .week + .week { border-top: 2px dashed var(--bg); }
 .cell { position: relative; cursor: pointer; }
 .cell + .cell { border-left: 2px dashed var(--bg); }
@@ -189,7 +189,7 @@
   .cal-months { grid-template-columns: repeat(6, 1fr); }
   .pill { padding: 6px 13px; }
   .month { border-radius: 20px; }
-  .week { min-height: 112px; }
+  .week { min-height: 134px; }
   .bar { margin: 0 2px; padding: 0 4px; font-size: .75rem; }
   .bar--one { text-align: center; }
   .bar--one .bar-text { display: none; }
